@@ -1,0 +1,23 @@
+<div class="table-responsive">
+  <table class="table table-sm align-middle small">
+    <thead><tr>
+      <th>{{ first }}</th><th class="text-end">Sessions</th><th class="text-end">Avg FPS</th>
+      <th class="text-end">Avg delay</th><th class="text-end">Avg p95 delay</th><th class="text-end">Found</th>
+      <th class="text-end">Hit rate</th><th class="text-end">Pointing error</th>
+    </tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td>{{ r.name }}</td>
+        <td class="text-end">{{ r.sessions }}</td>
+        <td class="text-end">{{ r.fps|default:"–" }}</td>
+        <td class="text-end">{% if r.latency is not None %}{{ r.latency }} ms{% else %}–{% endif %}</td>
+        <td class="text-end">{% if r.latency_p95 is not None %}{{ r.latency_p95 }} ms{% else %}–{% endif %}</td>
+        <td class="text-end">{% if r.detection is not None %}{% widthratio r.detection 1 100 %}%{% else %}–{% endif %}</td>
+        <td class="text-end">{% if r.hit_rate is not None %}{% widthratio r.hit_rate 1 100 %}%{% else %}–{% endif %}</td>
+        <td class="text-end">{% if r.error is not None %}{{ r.error }} px{% else %}–{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>

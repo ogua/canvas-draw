@@ -1,0 +1,23 @@
+body { background: #fff; }
+
+.brand-header {
+  background: linear-gradient(135deg, #1e88e5 0%, #42a5f5 60%, #64b5f6 100%);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, .25);
+  color: #fff;
+}
+.brand-header .brand-title { font-weight: 300; font-size: 2.6rem; line-height: 1; }
+.brand-header .nav-link { color: #fff; font-weight: 600; }
+.brand-header .nav-link:hover, .brand-header .nav-link.active { color: #e3f2fd; text-decoration: underline; }
+.brand-logo { width: 64px; height: 64px; }
+
+.page-title { color: #0d6efd; font-weight: 500; }
+.hero-art { width: 100%; max-width: 520px; border-radius: 4px; }
+
+.status-dot { display: inline-block; width: .75rem; height: .75rem; border-radius: 50%; background: #adb5bd; }
+.status-dot.on { background: #198754; box-shadow: 0 0 0 4px rgba(25, 135, 84, .2); }
+.log-box { background: #212529; color: #e9ecef; font-size: .8rem; max-height: 12rem; overflow: auto; }
+
+.gallery-thumb { aspect-ratio: 4 / 3; object-fit: contain; background: #fff; border-bottom: 1px solid #dee2e6; }
+.gesture-card .display-6 { font-size: 2rem; }
+.chart-box { position: relative; height: 240px; }
+.text-item { white-space: pre-wrap; font-family: var(--bs-font-monospace); }

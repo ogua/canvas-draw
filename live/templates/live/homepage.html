@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Live Control · Air Canvas{% endblock %}
+{% block content %}
+<div class="text-center mb-4">
+  <h1 class="fw-semibold">Live Control</h1>
+  <p class="text-body-secondary mb-0">
+    <span id="status-dot" class="status-dot {% if status.running %}on{% endif %}"></span>
+    <span id="status-text" class="ms-1">{% if status.running %}Running: {{ status.project }}{% else %}Not running{% endif %}</span>
+  </p>
+</div>
+
+<form method="post" action="{% url 'live:start_script' %}" class="mb-3">
+  {% csrf_token %}
+  <div class="d-flex justify-content-center flex-wrap gap-3 mb-3" role="radiogroup" aria-label="Tracking mode">
+    {% for value, label in mode_choices %}
+      <div class="form-check">
+        <input class="form-check-input" type="radio" name="mode" id="mode-{{ value }}" value="{{ value }}" {% if forloop.first %}checked{% endif %}>
+        <label class="form-check-label" for="mode-{{ value }}">{{ label }}</label>
+      </div>
+    {% endfor %}
+  </div>
+  <div class="form-check d-flex justify-content-center gap-2 mb-3">
+    <input class="form-check-input" type="checkbox" name="enhance" id="enhance" value="1">
+    <label class="form-check-label" for="enhance">Low-light enhancement (dim rooms)</label>
+  </div>
+  <div class="form-check d-flex justify-content-center gap-2 mb-3">
+    <input class="form-check-input" type="checkbox" name="accuracy_test" id="accuracy_test" value="1">
+    <label class="form-check-label" for="accuracy_test">Start with the pointing-accuracy test (9 targets, about 30 s)</label>
+  </div>
+  {% if load_item %}
+    <input type="hidden" name="load_item" value="{{ load_item.pk }}">
+    <div class="alert alert-info d-flex align-items-center gap-3 py-2">
+      <img src="{% url 'item_file' load_item.pk %}" alt="" width="64" class="border rounded bg-white">
+      <span>The next session continues <strong>{{ load_item.filename }}</strong>.
+        <a href="{% url 'live:homepage' %}">Start a blank canvas instead</a>.</span>
+    </div>
+  {% endif %}
+  <button type="submit" class="btn btn-primary w-100" id="start-btn" {% if status.running %}disabled{% endif %}>Get Started</button>
+</form>
+
+<form method="post" action="{% url 'live:stop_script' %}">
+  {% csrf_token %}
+  <button type="submit" class="btn btn-danger w-100" id="stop-btn" {% if not status.running %}disabled{% endif %}>Stop</button>
+</form>
+
+<div class="row g-4 mt-2">
+  <div class="col-lg-6">
+    <h2 class="h6">Controls</h2>
+    <ul class="small mb-0">
+      <li><strong>Draw:</strong> index finger up only (in colour mode: show the marker).</li>
+      <li><strong>Move / select:</strong> index + middle finger up. Point at a button to use it.</li>
+      <li><strong>Buttons:</strong> CLEAR, BLUE, GREEN, RED, YELLOW, BRUSH+, BRUSH−, ERASER, RECORD, SAVE, UNDO, SHAPE, TEXT.</li>
+      <li><strong>SHAPE</strong> (<kbd>h</kbd>): rough lines, circles, ellipses, triangles and rectangles snap to clean shapes when you lift the pen.</li>
+      <li><strong>TEXT</strong> (<kbd>t</kbd>): write CAPITAL letters or digits one at a time and pause; each is read and typed.
+        <kbd>Backspace</kbd> deletes, <kbd>Space</kbd>/<kbd>Enter</kbd> add spacing, <kbd>Tab</kbd> then the right key fixes a misread letter and teaches it your writing.</li>
+      <li><strong>Keys</strong> (Output window): <kbd>s</kbd> save, <kbd>u</kbd> undo, <kbd>c</kbd> clear,
+        <kbd>e</kbd> eraser, <kbd>1</kbd>–<kbd>4</kbd> colours, <kbd>+</kbd>/<kbd>−</kbd> brush, <kbd>r</kbd> record, <kbd>l</kbd> low-light, <kbd>h</kbd> shapes, <kbd>t</kbd> text, <kbd>q</kbd> quit.</li>
+      <li>The Output and Paint windows can be resized or maximised.</li>
+      <li>In colour mode, tune the HSV sliders in the “Color detectors” window until only the marker shows in the Mask window.</li>
+    </ul>
+  </div>
+  <div class="col-lg-6">
+    <h2 class="h6">Session log</h2>
+    <pre id="log" class="log-box rounded p-2 mb-0">{% for line in status.log %}{{ line }}
+{% empty %}No session yet.{% endfor %}</pre>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const dot = document.getElementById("status-dot");
+  const text = document.getElementById("status-text");
+  const log = document.getElementById("log");
+  const startBtn = document.getElementById("start-btn");
+  const stopBtn = document.getElementById("stop-btn");
+  async function refresh() {
+    try {
+      const res = await fetch("{% url 'live:status' %}", {headers: {"Accept": "application/json"}});
+      if (!res.ok) return;
+      const s = await res.json();
+      dot.classList.toggle("on", s.running);
+      if (s.running) {
+        text.textContent = "Running: " + s.project;
+      } else if (s.exit_code !== null && s.exit_code !== 0) {
+        text.textContent = "Stopped with an error (see the session log).";
+      } else if (s.exit_code === 0) {
+        text.textContent = "Finished. Your drawings are in My Drawings.";
+      } else {
+        text.textContent = "Not running";
+      }
+      startBtn.disabled = s.running;
+      stopBtn.disabled = !s.running;
+      if (s.log.length) log.textContent = s.log.join("\n");
+    } catch (e) { /* server restarting; try again on the next tick */ }
+  }
+  setInterval(refresh, 2000);
+  refresh();
+})();
+</script>
+{% endblock %}

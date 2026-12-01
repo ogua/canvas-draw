@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<div class="row g-5 align-items-center py-lg-4">
+  <div class="col-lg-6">
+    <h1 class="page-title">Air<br>Canvas</h1>
+    <p class="mt-3">
+      Air Canvas is a computer vision project that turns hand gestures into digital drawings in real time.
+      Using an ordinary webcam, it follows your index fingertip (or a coloured marker) and draws on both the
+      camera view and a white canvas at the same time. No stylus, tablet or touchscreen is needed.
+    </p>
+    <a href="{% url 'live:homepage' %}" class="btn btn-primary">Get Started</a>
+    <a href="{% url 'gallery' %}" class="btn btn-outline-primary ms-2">My Drawings</a>
+  </div>
+  <div class="col-lg-6 text-center">
+    <img src="{% static 'img/hero.svg' %}" alt="" class="hero-art">
+  </div>
+</div>
+
+<h2 class="h4 mt-5 mb-3">How to draw</h2>
+<div class="row row-cols-1 row-cols-md-3 g-3">
+  <div class="col"><div class="card h-100 gesture-card"><div class="card-body">
+    <div class="display-6">☝️</div>
+    <h3 class="h6 mt-2">Draw</h3>
+    <p class="small mb-0">Raise only your index finger and move it. The fingertip is your pen.</p>
+  </div></div></div>
+  <div class="col"><div class="card h-100 gesture-card"><div class="card-body">
+    <div class="display-6">✌️</div>
+    <h3 class="h6 mt-2">Move without drawing / select</h3>
+    <p class="small mb-0">Raise your index and middle fingers to lift the pen. Point at a button
+      (colour, brush size, eraser, undo, save, record, clear) to use it.</p>
+  </div></div></div>
+  <div class="col"><div class="card h-100 gesture-card"><div class="card-body">
+    <div class="display-6">✊</div>
+    <h3 class="h6 mt-2">Pause</h3>
+    <p class="small mb-0">Close your fist or open your whole hand to stop tracking. Press <kbd>q</kbd> in the
+      Output window, or click Stop, to finish. Your drawing is saved automatically.</p>
+  </div></div></div>
+  <div class="col"><div class="card h-100 gesture-card"><div class="card-body">
+    <div class="display-6">⬭</div>
+    <h3 class="h6 mt-2">Tidy shapes</h3>
+    <p class="small mb-0">Turn on <strong>SHAPE</strong> and draw a rough line, circle, triangle or rectangle.
+      It snaps to a clean shape when you lift the pen.</p>
+  </div></div></div>
+  <div class="col"><div class="card h-100 gesture-card"><div class="card-body">
+    <div class="display-6">🔤</div>
+    <h3 class="h6 mt-2">Write text in the air</h3>
+    <p class="small mb-0">Turn on <strong>TEXT</strong> and write capital letters one at a time. Each one is read
+      and typed after a short pause.</p>
+  </div></div></div>
+  <div class="col"><div class="card h-100 gesture-card"><div class="card-body">
+    <div class="display-6">📈</div>
+    <h3 class="h6 mt-2">Measure performance</h3>
+    <p class="small mb-0">Every session records frame rate, delay and detection. See them, plus accuracy-test
+      results, on the <a href="{% url 'performance' %}">Performance</a> page.</p>
+  </div></div></div>
+</div>
+{% endblock %}

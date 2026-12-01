@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Performance · Air Canvas{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+  <h1 class="page-title h2 mb-0">Performance</h1>
+  {% if count %}<a class="btn btn-sm btn-outline-primary" href="{% url 'performance_csv' %}">Export CSV</a>{% endif %}
+</div>
+<p class="text-body-secondary small mb-4">
+  Measured by the engine during your sessions. Delay is the time from a camera frame being captured to the
+  result being on screen. Run a session with <em>pointing-accuracy test</em> ticked on Live Control to measure accuracy.
+</p>
+
+{% if not count %}
+  <div class="text-center text-body-secondary py-5">
+    <p>No measured sessions yet.</p>
+    <a href="{% url 'live:homepage' %}" class="btn btn-primary">Start a session</a>
+  </div>
+{% else %}
+
+<div class="row row-cols-2 row-cols-md-3 row-cols-xl-6 g-3 mb-4">
+  {% include "aircanvas/partials/stat.html" with label="Sessions" value=count %}
+  {% include "aircanvas/partials/stat.html" with label="Avg frame rate" value=summary.fps unit="FPS" %}
+  {% include "aircanvas/partials/stat.html" with label="Avg delay" value=summary.latency unit="ms" %}
+  {% include "aircanvas/partials/stat.html" with label="Hand / marker found" value=summary.detection percent=True %}
+  {% include "aircanvas/partials/stat.html" with label="Pointing hit rate" value=summary.hit_rate percent=True note=summary.tests|stringformat:"d"|add:" test(s)" %}
+  {% include "aircanvas/partials/stat.html" with label="Pointing error" value=summary.error unit="px" %}
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h6 mb-1">Frame rate per session</h2>
+      <p class="small text-body-secondary mb-2">Frames per second (higher is smoother)</p>
+      <div class="chart-box"><canvas id="fps-chart" role="img" aria-label="Bar chart of frames per second for each session"></canvas></div>
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h6 mb-1">Delay per session</h2>
+      <p class="small text-body-secondary mb-2">Mean capture-to-screen delay in ms (lower is better)</p>
+      <div class="chart-box"><canvas id="latency-chart" role="img" aria-label="Bar chart of mean delay for each session"></canvas></div>
+    </div></div>
+  </div>
+  {% if summary.tests %}
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h6 mb-1">Pointer jitter: raw vs smoothed</h2>
+      <p class="small text-body-secondary mb-2">
+        Spread of the fingertip while holding still, in px (lower is steadier).
+        Average {{ summary.jitter_raw|default:"–" }} px raw → {{ summary.jitter_smoothed|default:"–" }} px after smoothing.
+      </p>
+      <div class="chart-box"><canvas id="jitter-chart" role="img" aria-label="Grouped bar chart comparing raw and smoothed pointer jitter for each accuracy test"></canvas></div>
+    </div></div>
+  </div>
+  {% endif %}
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h6 mb-3">Features used</h2>
+      <dl class="row small mb-0">
+        <dt class="col-7">Shapes tidied</dt><dd class="col-5 text-end">{{ summary.shapes }}</dd>
+        <dt class="col-7">Characters written in the air</dt><dd class="col-5 text-end">{{ summary.recognized }}</dd>
+        <dt class="col-7">Read correctly first time</dt>
+        <dd class="col-5 text-end">{% if summary.recognition_rate is not None %}{% widthratio summary.recognition_rate 1 100 %}%{% else %}–{% endif %}</dd>
+      </dl>
+      <p class="small text-body-secondary mt-3 mb-0">“Read correctly” counts characters the writer did not correct with <kbd>Tab</kbd>.</p>
+    </div></div>
+  </div>
+</div>
+
+<h2 class="h5">By lighting condition</h2>
+{% include "aircanvas/partials/group_table.html" with rows=by_lighting first="Lighting" %}
+
+<h2 class="h5 mt-4">By tracking mode</h2>
+{% include "aircanvas/partials/group_table.html" with rows=by_mode first="Mode" %}
+
+<h2 class="h5 mt-4">All sessions</h2>
+<div class="table-responsive">
+  <table class="table table-sm table-hover align-middle small">
+    <thead><tr>
+      <th>Session</th><th>Mode</th><th>Lighting</th><th class="text-end">Duration</th>
+      <th class="text-end">FPS</th><th class="text-end">Delay (p95)</th><th class="text-end">Tracking</th>
+      <th class="text-end">Found</th><th class="text-end">Accuracy test</th>
+    </tr></thead>
+    <tbody>
+    {% for m in metrics %}
+      <tr>
+        <td>{{ m.project.title }}</td>
+        <td>{{ m.project.mode|title }}{% if m.enhance %} <span class="badge text-bg-light border">low-light</span>{% endif %}</td>
+        <td>{{ m.get_lighting_display }}</td>
+        <td class="text-end">{{ m.duration_s|floatformat:0 }} s</td>
+        <td class="text-end">{{ m.fps|floatformat:1|default:"–" }}</td>
+        <td class="text-end">{{ m.latency_mean_ms|floatformat:0|default:"–" }} ms ({{ m.latency_p95_ms|floatformat:0|default:"–" }})</td>
+        <td class="text-end">{{ m.tracking_mean_ms|floatformat:1|default:"–" }} ms</td>
+        <td class="text-end">{% if m.detection_rate is not None %}{% widthratio m.detection_rate 1 100 %}%{% else %}–{% endif %}</td>
+        <td class="text-end">
+          {% if m.accuracy_hit_rate is not None %}{% widthratio m.accuracy_hit_rate 1 100 %}% hit, {{ m.accuracy_error_px|floatformat:1 }} px{% else %}–{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ chart|json_script:"chart-data" }}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if count %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  const data = JSON.parse(document.getElementById("chart-data").textContent);
+  const css = getComputedStyle(document.documentElement);
+  const SERIES_1 = "#2a78d6", SERIES_2 = "#eb6834";
+  const TEXT = "#52514e", GRID = "rgba(0,0,0,.08)";
+  Chart.defaults.font.family = css.getPropertyValue("--bs-body-font-family");
+  Chart.defaults.color = TEXT;
+
+  function options(unit, legend) {
+    return {
+      maintainAspectRatio: false,
+      interaction: {mode: "index", intersect: false},
+      plugins: {
+        legend: {display: legend, position: "top", align: "start", labels: {boxWidth: 12, boxHeight: 12}},
+        tooltip: {callbacks: {
+          title: items => {
+            const i = data.labels.indexOf(items[0].label);
+            return items[0].label + (i >= 0 ? "  " + data.titles[i] : "");
+          },
+          label: item => " " + (legend ? item.dataset.label + ": " : "") +
+                         (item.parsed.y === null ? "–" : item.parsed.y.toFixed(1)) + " " + unit,
+        }},
+      },
+      scales: {
+        x: {grid: {display: false}, title: {display: true, text: "Session"}},
+        y: {beginAtZero: true, grid: {color: GRID}, border: {display: false}, title: {display: true, text: unit}},
+      },
+    };
+  }
+  function bars(label, values, color) {
+    return {label, data: values, backgroundColor: color, borderRadius: {topLeft: 4, topRight: 4},
+            borderSkipped: "bottom", maxBarThickness: 36};
+  }
+
+  new Chart(document.getElementById("fps-chart"), {
+    type: "bar", data: {labels: data.labels, datasets: [bars("Frame rate", data.fps, SERIES_1)]},
+    options: options("FPS", false),
+  });
+  new Chart(document.getElementById("latency-chart"), {
+    type: "bar", data: {labels: data.labels, datasets: [bars("Delay", data.latency, SERIES_1)]},
+    options: options("ms", false),
+  });
+  const jitter = document.getElementById("jitter-chart");
+  if (jitter) {
+    const opts = options("px", true);
+    opts.datasets = {bar: {categoryPercentage: 0.7, barPercentage: 0.9}};
+    new Chart(jitter, {
+      type: "bar",
+      data: {labels: data.jitter_labels, datasets: [
+        Object.assign(bars("Raw", data.jitter_raw, SERIES_1), {borderColor: "#fff", borderWidth: 1}),
+        Object.assign(bars("Smoothed", data.jitter_smoothed, SERIES_2), {borderColor: "#fff", borderWidth: 1}),
+      ]},
+      options: opts,
+    });
+  }
+})();
+</script>
+{% endif %}
+{% endblock %}

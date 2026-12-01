@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Login · Air Canvas{% endblock %}
+{% block content %}
+<div class="row g-5 align-items-start">
+  <div class="col-lg-6">
+    <h1 class="page-title h2 mb-4">Login</h1>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% include "partials/form_fields.html" %}
+      <div class="text-center">
+        <button type="submit" class="btn btn-primary">Log In</button>
+        <p class="small mt-3 mb-0">Don't have an account? <a href="{% url 'register' %}">Create an account</a>.</p>
+      </div>
+    </form>
+  </div>
+  <div class="col-lg-6 text-center d-none d-lg-block">
+    <img src="{% static 'img/hero.svg' %}" alt="" class="hero-art">
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}My Drawings · Air Canvas{% endblock %}
+{% block content %}
+<h1 class="page-title h2 mb-4">My Drawings</h1>
+
+{% if not drawings and not recordings and not texts %}
+  <div class="text-center text-body-secondary py-5">
+    <p>You have no saved drawings yet.</p>
+    <a href="{% url 'live:homepage' %}" class="btn btn-primary">Start drawing</a>
+  </div>
+{% endif %}
+
+{% if drawings %}
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3 mb-5">
+  {% for item in drawings %}
+  <div class="col">
+    <div class="card h-100">
+      <a href="{% url 'item_file' item.pk %}" target="_blank" rel="noopener">
+        <img src="{% url 'item_file' item.pk %}" class="card-img-top gallery-thumb" alt="Drawing from {{ item.project.title }}" loading="lazy">
+      </a>
+      <div class="card-body py-2">
+        <div class="small fw-semibold">{{ item.project.title }}</div>
+        <div class="small text-body-secondary">{{ item.saved_at|date:"d M Y, H:i" }}</div>
+      </div>
+      <div class="card-footer bg-transparent d-flex gap-2">
+        <a class="btn btn-sm btn-primary" href="{% url 'live:homepage' %}?load={{ item.pk }}">Continue</a>
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'item_file' item.pk %}?download=1">Download</a>
+        <form method="post" action="{% url 'delete_item' item.pk %}" onsubmit="return confirm('Delete this drawing?');">
+          {% csrf_token %}<button class="btn btn-sm btn-outline-danger">Delete</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if texts %}
+<h2 class="h4 mb-3">Air-written text</h2>
+<div class="list-group mb-5">
+  {% for item in texts %}
+  <div class="list-group-item">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+      <div class="text-item fs-5">{{ item.read_text }}</div>
+      <div class="d-flex gap-2">
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'item_file' item.pk %}?download=1">Download TXT</a>
+        <form method="post" action="{% url 'delete_item' item.pk %}" onsubmit="return confirm('Delete this text?');">
+          {% csrf_token %}<button class="btn btn-sm btn-outline-danger">Delete</button>
+        </form>
+      </div>
+    </div>
+    <div class="small text-body-secondary">{{ item.project.title }} · {{ item.saved_at|date:"d M Y, H:i" }}</div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if recordings %}
+<h2 class="h4 mb-3">Recordings</h2>
+<div class="list-group">
+  {% for item in recordings %}
+  <div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <div class="fw-semibold small">{{ item.filename }}</div>
+      <div class="small text-body-secondary">{{ item.project.title }} · {{ item.saved_at|date:"d M Y, H:i" }}</div>
+    </div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-sm btn-outline-primary" href="{% url 'item_file' item.pk %}?download=1">Download MP4</a>
+      <form method="post" action="{% url 'delete_item' item.pk %}" onsubmit="return confirm('Delete this recording?');">
+        {% csrf_token %}<button class="btn btn-sm btn-outline-danger">Delete</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
